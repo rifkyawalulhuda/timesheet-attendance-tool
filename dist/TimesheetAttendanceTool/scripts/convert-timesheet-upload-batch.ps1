@@ -13,7 +13,9 @@ param(
 
     [string]$OutputDirectory = '',
 
-    [switch]$SkipEmptyDates
+    [switch]$SkipEmptyDates,
+
+    [string]$StopFile = ''
 )
 
 Set-StrictMode -Version Latest
@@ -316,9 +318,17 @@ try {
 
     $combinedRows = New-Object System.Collections.Generic.List[object]
     $employeeSummaries = New-Object System.Collections.Generic.List[object]
+    $createdFiles = New-Object System.Collections.Generic.List[string]
+    $cancelled = $false
 
     $employeeIndex = 0
     foreach ($block in $blocks) {
+        if (-not [string]::IsNullOrWhiteSpace($StopFile) -and (Test-Path -LiteralPath $StopFile)) {
+            $cancelled = $true
+            Write-Output ("STATUS: Dibatalkan pada karyawan {0} dari {1}" -f $employeeIndex, $blocks.Count)
+            break
+        }
+
         $employeeIndex++
         if (($employeeIndex -eq 1) -or ($employeeIndex % 5 -eq 0) -or ($employeeIndex -eq $blocks.Count)) {
             Write-Output ("STATUS: Memproses karyawan {0}/{1} - {2} ({3})" -f $employeeIndex, $blocks.Count, $block.Name, $block.Nik)
@@ -346,26 +356,60 @@ try {
                 Write-Output ("STATUS: Menulis file per karyawan {0}" -f [System.IO.Path]::GetFileName($destinationFile))
             }
             Write-AttendanceWorkbook -ExcelApp $excel -TemplateFile $TemplatePath -DestinationFile $destinationFile -Rows $employeeRows
+            $createdFiles.Add($destinationFile)
         }
+
+        Write-Output ("PROGRESS: {0}/{1}" -f $employeeIndex, $blocks.Count)
     }
 
-    if ($Mode -in @('Combined', 'Both')) {
+    if (-not $cancelled -and $Mode -in @('Combined', 'Both')) {
         Write-Output ("STATUS: Menulis workbook gabungan dengan {0} row" -f $combinedRows.Count)
         Write-AttendanceWorkbook -ExcelApp $excel -TemplateFile $TemplatePath -DestinationFile $OutputPath -Rows $combinedRows
+        $createdFiles.Add($OutputPath)
     }
 
+    if ($cancelled) {
+        Write-Output 'PROGRESS: 0/0'
+        [pscustomobject]@{
+            Mode = $Mode
+            SourcePath = $SourcePath
+            EmployeeCount = $employeeSummaries.Count
+            TotalEmployees = $blocks.Count
+            Cancelled = $true
+            CombinedOutput = ''
+            PerEmployeeDirectory = ''
+            TotalRows = 0
+        } | ConvertTo-Json -Compress
+        return
+    }
+
+    Write-Output 'PROGRESS: 100/100'
     Write-Output 'STATUS: Batch convert selesai'
 
     [pscustomobject]@{
         Mode = $Mode
         SourcePath = $SourcePath
         EmployeeCount = $employeeSummaries.Count
+        TotalEmployees = $blocks.Count
+        Cancelled = $false
         CombinedOutput = if ($Mode -in @('Combined', 'Both')) { $OutputPath } else { '' }
         PerEmployeeDirectory = if ($Mode -in @('PerEmployee', 'Both')) { $OutputDirectory } else { '' }
         TotalRows = if ($Mode -in @('Combined', 'Both')) { $combinedRows.Count } else { ($employeeSummaries | Measure-Object -Property Rows -Sum).Sum }
     } | ConvertTo-Json -Compress
 }
 finally {
+    if ($cancelled) {
+        foreach ($createdFile in $createdFiles) {
+            try {
+                if (Test-Path -LiteralPath $createdFile) {
+                    Remove-Item -LiteralPath $createdFile -Force
+                }
+            }
+            catch {
+            }
+        }
+    }
+
     if ($sourceWorkbook) {
         $sourceWorkbook.Close($false) | Out-Null
         Release-ComObject $sourceWorkbook

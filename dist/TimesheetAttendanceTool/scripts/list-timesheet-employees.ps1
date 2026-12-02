@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$SourcePath
+    [string]$SourcePath,
+
+    [string]$StopFile = ''
 )
 
 Set-StrictMode -Version Latest
@@ -108,6 +110,7 @@ try {
     $workbook = $excel.Workbooks.Open($SourcePath, 0, $true)
     Write-Output 'STATUS: Membaca struktur workbook'
     $sheetMap = Get-WorksheetDataMap -Workbook $workbook
+    Write-Output 'PROGRESS: 50/100'
     $employees = New-Object System.Collections.Generic.List[object]
     Write-Output 'STATUS: Mengumpulkan daftar karyawan'
 
@@ -146,6 +149,7 @@ try {
     }
 
     $sortedEmployees = @($employees | Sort-Object NIK, Name)
+    Write-Output 'PROGRESS: 100/100'
     Write-Output ("STATUS: Preview selesai, ditemukan {0} karyawan" -f $sortedEmployees.Count)
 
     [pscustomobject]@{

@@ -40,3 +40,6 @@ Desktop.ini
 *.pssc
 *.psrc
 *.psd1.tmp
+
+# Local agent tooling state (Engram)
+.agents/

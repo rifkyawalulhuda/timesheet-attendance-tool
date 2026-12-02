@@ -14,7 +14,9 @@ param(
 
     [string]$TargetName = '',
 
-    [switch]$SkipEmptyDates
+    [switch]$SkipEmptyDates,
+
+    [string]$StopFile = ''
 )
 
 Set-StrictMode -Version Latest
@@ -66,6 +68,7 @@ if (-not (Test-Path -LiteralPath $outputDir)) {
 
 Copy-Item -LiteralPath $TemplatePath -Destination $OutputPath -Force
 Write-Output 'STATUS: Menyiapkan file output dari template'
+Write-Output 'PROGRESS: 20/100'
 
 $excel = $null
 $sourceWorkbook = $null
@@ -73,8 +76,14 @@ $outputWorkbook = $null
 $targetWorksheet = $null
 $attendanceWorksheet = $null
 $attendanceRange = $null
+$completed = $false
 
 try {
+    if (-not [string]::IsNullOrWhiteSpace($StopFile) -and (Test-Path -LiteralPath $StopFile)) {
+        Write-Output 'STATUS: Dibatalkan sebelum workbook dibuka'
+        return
+    }
+
     Write-Output 'STATUS: Membuka workbook source dan template'
     $excel = New-Object -ComObject Excel.Application
     $excel.Visible = $false
@@ -82,6 +91,7 @@ try {
 
     $sourceWorkbook = $excel.Workbooks.Open($SourcePath, 0, $true)
     $outputWorkbook = $excel.Workbooks.Open($OutputPath)
+    Write-Output 'PROGRESS: 40/100'
 
     $targetBlock = $null
     Write-Output 'STATUS: Mencari blok karyawan target'
@@ -161,6 +171,7 @@ try {
     if ($SkipEmptyDates) {
         Write-Output 'STATUS: Opsi lewati tanggal kosong aktif'
     }
+    Write-Output 'PROGRESS: 70/100'
     Write-Output ("STATUS: Menulis {0} row ke sheet AttendanceUpload" -f $rows.Count)
     $existingLastRow = [Math]::Max(2, $attendanceWorksheet.UsedRange.Rows.Count)
     $neededLastRow = $rows.Count + 1
@@ -183,7 +194,10 @@ try {
     }
 
     Write-Output 'STATUS: Menyimpan workbook output'
+    Write-Output 'PROGRESS: 90/100'
     $outputWorkbook.Save()
+    $completed = $true
+    Write-Output 'PROGRESS: 100/100'
     Write-Output 'STATUS: Convert selesai'
 
     [pscustomobject]@{
@@ -199,7 +213,7 @@ finally {
     if ($attendanceWorksheet) { Release-ComObject $attendanceWorksheet }
     if ($targetWorksheet) { Release-ComObject $targetWorksheet }
     if ($outputWorkbook) {
-        $outputWorkbook.Close($true) | Out-Null
+        $outputWorkbook.Close($false) | Out-Null
         Release-ComObject $outputWorkbook
     }
     if ($sourceWorkbook) {
@@ -213,4 +227,14 @@ finally {
 
     [System.GC]::Collect()
     [System.GC]::WaitForPendingFinalizers()
+
+    if (-not $completed) {
+        try {
+            if (Test-Path -LiteralPath $OutputPath) {
+                Remove-Item -LiteralPath $OutputPath -Force
+            }
+        }
+        catch {
+        }
+    }
 }

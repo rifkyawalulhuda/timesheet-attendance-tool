@@ -15,9 +15,10 @@ Fungsi utamanya:
 - mendukung mode satu karyawan, gabungan semua karyawan, file per karyawan, atau keduanya
 
 Project ini dibangun terutama dengan:
-- `PowerShell` untuk GUI utama dan logika integrasi
+- `PowerShell` + `WPF` untuk GUI utama dan logika integrasi
 - `Excel COM Automation` untuk baca/tulis workbook Excel
-- `C# WinForms` untuk membuat installer wizard dan uninstaller
+- `C# WPF` untuk membuat installer wizard dan uninstaller
+- `ps2exe` untuk membungkus script PowerShell menjadi `TimesheetAttendanceTool.exe`
 
 ---
 
@@ -37,28 +38,29 @@ Manfaat utama:
 
 ### Root Project
 
-- [Build-InstallerPackage.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\Build-InstallerPackage.ps1)
-- [InstallerPackageStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\InstallerPackageStub.cs)
-- [UninstallerStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\UninstallerStub.cs)
-- [TimesheetAttendanceTool-Full-Context.md](C:\Users\RifkyAwalulHuda\Documents\Playground\TimesheetAttendanceTool-Full-Context.md)
+- [Build-InstallerPackage.ps1](Build-InstallerPackage.ps1)
+- [InstallerPackageStub.cs](InstallerPackageStub.cs)
+- [UninstallerStub.cs](UninstallerStub.cs)
+- [TimesheetAttendanceTool-Full-Context.md](TimesheetAttendanceTool-Full-Context.md)
+- [docs/superpowers/specs/2026-12-02-ui-redesign-design.md](docs/superpowers/specs/2026-12-02-ui-redesign-design.md)
+- [docs/superpowers/plans/2026-12-02-ui-redesign.md](docs/superpowers/plans/2026-12-02-ui-redesign.md)
 
 ### App Publish Folder
 
-- [TimesheetAttendanceTool.exe](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.exe)
-- [TimesheetAttendanceTool.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.ps1)
-- [TimesheetAttendanceTool.context.json](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.context.json)
-- [TimesheetAttendanceTool-Guide.md](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool-Guide.md)
+- [TimesheetAttendanceTool.exe](dist/TimesheetAttendanceTool/TimesheetAttendanceTool.exe)
+- [TimesheetAttendanceTool.ps1](dist/TimesheetAttendanceTool/TimesheetAttendanceTool.ps1)
+- [TimesheetAttendanceTool.context.json](dist/TimesheetAttendanceTool/TimesheetAttendanceTool.context.json)
+- [TimesheetAttendanceTool-Guide.md](dist/TimesheetAttendanceTool/TimesheetAttendanceTool-Guide.md)
 
 ### Helper Scripts Yang Dibundel ke App
 
-- [convert-timesheet-upload.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\scripts\convert-timesheet-upload.ps1)
-- [convert-timesheet-upload-batch.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\scripts\convert-timesheet-upload-batch.ps1)
-- [list-timesheet-employees.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\scripts\list-timesheet-employees.ps1)
+- [convert-timesheet-upload.ps1](dist/TimesheetAttendanceTool/scripts/convert-timesheet-upload.ps1)
+- [convert-timesheet-upload-batch.ps1](dist/TimesheetAttendanceTool/scripts/convert-timesheet-upload-batch.ps1)
+- [list-timesheet-employees.ps1](dist/TimesheetAttendanceTool/scripts/list-timesheet-employees.ps1)
 
 ### Release
 
-- [TimesheetAttendanceTool-InstallerPackage.exe](C:\Users\RifkyAwalulHuda\Documents\Playground\release\TimesheetAttendanceTool-InstallerPackage.exe)
-- [TimesheetAttendanceTool-Setup-v1.0.1.exe](C:\Users\RifkyAwalulHuda\Documents\Playground\release\TimesheetAttendanceTool-Setup-v1.0.1.exe)
+- [TimesheetAttendanceTool-Setup-v1.0.2.exe](release/TimesheetAttendanceTool-Setup-v1.0.2.exe)
 
 ---
 
@@ -68,7 +70,7 @@ Tool ini terdiri dari 3 lapisan utama:
 
 1. GUI App
    File utama:
-   [TimesheetAttendanceTool.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.ps1)
+   [TimesheetAttendanceTool.ps1](dist/TimesheetAttendanceTool/TimesheetAttendanceTool.ps1)
 
 2. Worker Scripts
    Menjalankan proses preview dan convert:
@@ -78,9 +80,9 @@ Tool ini terdiri dari 3 lapisan utama:
    - list employee preview
 
 3. Installer / Uninstaller
-   Dibuat dalam C# WinForms:
-   - [InstallerPackageStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\InstallerPackageStub.cs)
-   - [UninstallerStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\UninstallerStub.cs)
+   Dibuat dalam C# WPF:
+   - [InstallerPackageStub.cs](InstallerPackageStub.cs)
+   - [UninstallerStub.cs](UninstallerStub.cs)
 
 ---
 
@@ -90,11 +92,11 @@ Tool ini terdiri dari 3 lapisan utama:
 
 GUI utama dijalankan melalui:
 - `TimesheetAttendanceTool.exe`
-- yang memanggil `TimesheetAttendanceTool.ps1`
+- yang menjalankan `TimesheetAttendanceTool.ps1`
 
 GUI ini memakai:
-- `System.Windows.Forms`
-- `System.Drawing`
+- `WPF` (XAML dimuat lewat `XamlReader`)
+- tema terang/gelap dengan token warna di resource dictionary
 - worker process async berbasis `powershell.exe`
 
 ### Worker Script
@@ -102,8 +104,11 @@ GUI ini memakai:
 GUI tidak melakukan semua proses convert langsung di thread utama. Sebaliknya:
 - GUI membuat request
 - GUI menjalankan worker script terpisah via `powershell.exe`
-- worker script mengirim status text melalui output `STATUS: ...`
-- GUI membaca status ini dan menampilkannya ke label status/log
+- worker mengirim status lewat dua jenis baris output:
+  - `STATUS: <teks>` untuk tahap yang sedang dikerjakan
+  - `PROGRESS: <selesai>/<total>` untuk posisi progress bar
+- GUI membaca baris tersebut, memperbarui status dan progress bar sungguhan
+- output lain ditampilkan di panel log
 
 Tujuannya:
 - UI tidak freeze
@@ -124,17 +129,17 @@ Artinya tool ini bergantung pada `Microsoft Excel desktop` yang benar-benar terp
 
 ### 1. Mode Convert
 
-Mode yang tersedia di GUI:
-- `Single Employee`
-- `Combined`
-- `Per Employee`
-- `Both`
+Mode yang tersedia di GUI (segmented control dengan label Indonesia):
+- `Satu` (`Single Employee`)
+- `Gabung` (`Combined`)
+- `Per Karyawan` (`Per Employee`)
+- `Keduanya` (`Both`)
 
 Penjelasan:
-- `Single Employee`: convert hanya 1 NIK
-- `Combined`: semua employee digabung ke satu workbook output
-- `Per Employee`: satu file output per karyawan
-- `Both`: membuat combined output dan per-employee output sekaligus
+- `Satu`: convert hanya 1 NIK
+- `Gabung`: semua employee digabung ke satu workbook output
+- `Per Karyawan`: satu file output per karyawan
+- `Keduanya`: membuat combined output dan per-employee output sekaligus
 
 ### 2. Preview Employee List
 
@@ -149,9 +154,11 @@ Data yang ditampilkan:
 ### 3. Status dan Progress
 
 GUI memiliki:
-- status text yang berubah sesuai tahap proses
-- indicator progress custom
-- log box untuk menampilkan jejak proses dan error
+- status teks per tahap (`Membaca source`, `Menulis <NIK>`, dan seterusnya)
+- progress bar determinate yang mengikuti `PROGRESS:` dari worker
+- persentase di samping progress bar
+- tombol `Membatalkan` selama proses berjalan
+- panel log yang bisa dibuka/tutup dan disalin
 
 ### 4. Skip Empty Dates
 
@@ -164,20 +171,26 @@ Behavior:
 
 ### 5. Auto Name by NIK
 
-Pada mode `Single Employee`:
-- input wajib hanya `Target NIK`
-- `Target Name` dibuat otomatis
-- `Target Name` bersifat read-only
-- lookup nama diambil dari source timesheet
+Pada mode `Satu`:
+- input wajib hanya `NIK`
+- nama karyawan muncul otomatis di chip di samping kolom NIK
+- lookup nama diambil dari source timesheet saat fokus pindah dari kolom NIK
 
 ### 6. Application Info
 
-Terdapat tombol `Info` di kanan atas GUI.
+Terdapat tombol `Info` di header GUI (atau tekan `F1`).
 
 Isi info:
 - Company: PT. Sankyu Indonesia
 - Product: Timesheet Re Formatter to Spissy Template
+- Version
 - Description/support contacts
+
+### 7. Tema dan Riwayat File
+
+- Tombol tema di header mengganti terang/gelap seketika
+- Riwayat file source dan template disimpan dan bisa dipakai ulang dengan satu klik
+- Ukuran dan posisi jendela terakhir dipulihkan saat aplikasi dibuka lagi
 
 ---
 
@@ -241,7 +254,8 @@ Installer dibuat agar user cukup double-click file setup.
 
 Flow:
 - Welcome
-- Install
+- Review tujuan instalasi
+- Progress instalasi
 - Finish
 
 Fitur installer:
@@ -250,6 +264,7 @@ Fitur installer:
 - buat shortcut Desktop
 - buat shortcut Start Menu
 - tawarkan launch app setelah install
+- tema installer mengikuti tema aplikasi terakhir (bila ada)
 
 ### Uninstaller
 
@@ -261,6 +276,8 @@ Lalu mendaftarkan entry uninstall ke registry user:
 
 Entry ini dipakai agar aplikasi muncul di:
 - Windows Apps / Programs
+
+Uninstaller punya opsi menghapus pengaturan dan riwayat file sekaligus.
 
 ### Icon
 
@@ -330,11 +347,24 @@ Perbaikan:
 Penyebab:
 - app sempat mencari helper scripts di path absolut laptop developer:
   `C:\Users\RifkyAwalulHuda\.codex\...`
+- setelah dipindah ke `$PSScriptRoot`, exe hasil `ps2exe` masih gagal karena
+  `$PSScriptRoot` dan `$PSCommandPath` kosong saat script dibungkus
 
 Perbaikan:
-- path helper script diubah menjadi relatif ke folder install:
-  `Join-Path $PSScriptRoot 'scripts\...'`
+- path helper script diubah menjadi relatif ke folder install, dengan fallback
+  ke folder exe (`[System.Reflection.Assembly]::GetEntryAssembly()`) dan
+  `[Environment]::ProcessPath` bila `$PSScriptRoot` kosong
 - helper scripts dibundel ke folder app dan installer
+
+### 8. UI WinForms Tidak Konsisten di Berbagai Skala DPI
+
+Penyebab:
+- kontrol WinForms dengan posisi absolut dan font tetap
+- progress bar native tidak tampil di sebagian mesin
+
+Perbaikan:
+- GUI utama ditulis ulang memakai WPF: layout Grid/StackPanel, vector icon,
+  tema terang/gelap, progress bar determinate, dan penskalaan DPI bawaan WPF
 
 ---
 
@@ -343,26 +373,27 @@ Perbaikan:
 ### Build Installer
 
 Script utama build:
-[Build-InstallerPackage.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\Build-InstallerPackage.ps1)
+[Build-InstallerPackage.ps1](Build-InstallerPackage.ps1)
 
 Tugas script ini:
+- build `TimesheetAttendanceTool.exe` dari script PowerShell memakai `ps2exe`
 - ambil icon dari app exe
-- compile uninstaller
-- compile installer wizard
+- compile uninstaller (WPF)
+- compile installer wizard (WPF)
 - embed resource app dan scripts
 - hasilkan file installer release
 
 ### Installer Sources
 
-- [InstallerPackageStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\InstallerPackageStub.cs)
-- [UninstallerStub.cs](C:\Users\RifkyAwalulHuda\Documents\Playground\UninstallerStub.cs)
+- [InstallerPackageStub.cs](InstallerPackageStub.cs)
+- [UninstallerStub.cs](UninstallerStub.cs)
 
 ### Command Build
 
 Contoh:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\RifkyAwalulHuda\Documents\Playground\Build-InstallerPackage.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\Build-InstallerPackage.ps1"
 ```
 
 ---
@@ -371,43 +402,53 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\RifkyAwalulHuda\Do
 
 ### Workflow Bulanan
 
-1. Pilih `Source Timesheet (.xls)`
-2. Pilih `Template Upload (.xlsx)`
-3. Pilih `Mode`
-4. Jika perlu, klik `Preview Employee List`
-5. Jika mode `Single Employee`, isi `Target NIK`
-6. Atur `Output File` atau `Output Folder`
-7. Pilih apakah tanggal kosong mau dilewati
+1. Pilih file source timesheet (klik atau tarik ke drop zone)
+2. Pilih template upload `.xlsx`
+3. Pilih mode (`Satu`, `Gabung`, `Per Karyawan`, `Keduanya`)
+4. Jika perlu, klik `Preview` untuk cek daftar karyawan
+5. Jika mode `Satu`, isi `NIK`
+6. Atur `Berkas output` atau `Folder output`
+7. Tentukan apakah tanggal kosong dilewati
 8. Klik `Convert`
 
 ### Rekomendasi Praktis
 
-- gunakan `Preview Employee List` dulu untuk cek NIK
+- gunakan `Preview` dulu untuk cek NIK
 - tutup Excel output jika ingin overwrite file yang sama
 - simpan template upload yang stabil untuk setiap periode
+- file terakhir tersimpan di riwayat, jadi bulan berikutnya cukup klik dari daftar
 
 ---
 
 ## Data Persisten
 
-App menyimpan input terakhir di:
-[TimesheetAttendanceTool.context.json](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.context.json)
+Ada dua tempat penyimpanan:
 
-Contoh data yang disimpan:
-- source path terakhir
-- template path terakhir
-- mode terakhir
-- output path terakhir
-- NIK terakhir
-- target name terakhir
-- status checkbox skip empty dates
+1. `%LocalAppData%\TimesheetAttendanceTool\user-state.json`
+   - tema terang/gelap
+   - ukuran dan posisi jendela
+   - riwayat file source dan template
+
+2. `TimesheetAttendanceTool.context.json` (folder aplikasi)
+   - source path terakhir
+   - template path terakhir
+   - mode terakhir
+   - output path terakhir
+   - NIK terakhir
+   - status checkbox skip empty dates
+
+3. `%LocalAppData%\TimesheetAttendanceTool\logs\`
+   - satu file log per hari (`yyyy-MM-dd.log`), file lebih tua dari 30 hari dihapus otomatis saat aplikasi dibuka
+   - isi sama dengan panel Log, berguna saat user melaporkan masalah
+
+Catatan: `user-state.json` tidak tertimpa saat aplikasi di-upgrade; file ini dihapus hanya bila dipilih saat uninstall.
 
 ---
 
 ## Catatan Distribusi
 
 Untuk distribusi internal, file yang direkomendasikan adalah:
-- [TimesheetAttendanceTool-Setup-v1.0.1.exe](C:\Users\RifkyAwalulHuda\Documents\Playground\release\TimesheetAttendanceTool-Setup-v1.0.1.exe)
+- [TimesheetAttendanceTool-Setup-v1.0.2.exe](release/TimesheetAttendanceTool-Setup-v1.0.2.exe)
 
 Catatan:
 - hindari memakai installer lama tanpa versi, karena berisiko tertukar dengan build sebelumnya
@@ -420,10 +461,10 @@ Catatan:
 Pengembangan berikutnya yang layak dipertimbangkan:
 - tambahkan pengecekan otomatis apakah Excel terinstall
 - tampilkan pesan error startup yang lebih informatif jika dependency tidak lengkap
-- tambahkan nomor versi resmi ke metadata file installer dan app
-- tambahkan log file ke disk, bukan hanya textbox UI
 - tambahkan mode diagnostic untuk troubleshooting user
 - tambahkan validasi template sebelum convert
+- tambahkan penanda versi di metadata file exe aplikasi
+- tandatangani installer (code signing) agar tidak memicu peringatan SmartScreen
 
 ---
 
@@ -447,11 +488,15 @@ Support:
 Jika melanjutkan project ini, pahami 4 titik terpenting:
 
 1. GUI utama ada di PowerShell:
-   [TimesheetAttendanceTool.ps1](C:\Users\RifkyAwalulHuda\Documents\Playground\dist\TimesheetAttendanceTool\TimesheetAttendanceTool.ps1)
+   [TimesheetAttendanceTool.ps1](dist/TimesheetAttendanceTool/TimesheetAttendanceTool.ps1)
 
-2. Helper convert tidak boleh lagi memakai path absolut ke `.codex`
+2. Helper convert tidak boleh memakai path absolut; resolusi folder harus tahan
+   terhadap `$PSScriptRoot` yang kosong di dalam exe hasil `ps2exe`
 
 3. Installer harus selalu membundel folder `scripts`
 
 4. Tool ini tidak akan berfungsi penuh tanpa Microsoft Excel desktop karena semua operasi workbook mengandalkan Excel COM
+
+5. UI memakai WPF dengan token tema di resource dictionary; hindari warna hardcode
+   di dalam XAML agar terang/gelap tetap konsisten
 
