@@ -17,6 +17,33 @@ function Release-ComObject {
     }
 }
 
+function New-ExcelApplication {
+    # Excel COM memakai instance yang sudah jalan bila ada. Kalau user sudah membuka
+    # Excel dan kita memakai instance itu, memanggil Quit() akan menutup Excel user.
+    # Jadi kalau instance lama terdeteksi, buat proses Excel baru dan pakai itu.
+    param([int]$Attempt = 0)
+
+    $before = @(Get-Process -Name 'EXCEL' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+
+    $excel = New-Object -ComObject Excel.Application
+    $excel.Visible = $false
+    $excel.DisplayAlerts = $false
+
+    $after = @(Get-Process -Name 'EXCEL' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+    $isNewProcess = @($after | Where-Object { $before -notcontains $_ }).Count -gt 0
+
+    if ($isNewProcess -or $Attempt -ge 2) {
+        return $excel
+    }
+
+    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
+    [System.GC]::Collect()
+    [System.GC]::WaitForPendingFinalizers()
+
+    Start-Sleep -Milliseconds 400
+    return (New-ExcelApplication -Attempt ($Attempt + 1))
+}
+
 function Get-PeriodDate {
     param($PeriodValue)
 
@@ -144,9 +171,7 @@ $excel = $null
 $workbook = $null
 
 try {
-    $excel = New-Object -ComObject Excel.Application
-    $excel.Visible = $false
-    $excel.DisplayAlerts = $false
+    $excel = New-ExcelApplication
 
     $workbook = $excel.Workbooks.Open($SourcePath, 0, $true)
     Write-Output 'STATUS: Membaca struktur workbook'

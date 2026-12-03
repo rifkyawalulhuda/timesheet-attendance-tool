@@ -1025,6 +1025,8 @@ namespace TimesheetAttendanceToolSetup
                 { "PayloadToolScript", "TimesheetAttendanceTool.ps1" },
                 { "PayloadContext", "TimesheetAttendanceTool.context.json" },
                 { "PayloadGuide", "TimesheetAttendanceTool-Guide.md" },
+                { "PayloadAppIcon", "TimesheetAttendanceTool.ico" },
+                { "PayloadAppLogo", "TimesheetAttendanceTool-logo.png" },
                 { "PayloadSingleConvertScript", Path.Combine("scripts", "convert-timesheet-upload.ps1") },
                 { "PayloadBatchConvertScript", Path.Combine("scripts", "convert-timesheet-upload-batch.ps1") },
                 { "PayloadPreviewScript", Path.Combine("scripts", "list-timesheet-employees.ps1") },
@@ -1137,7 +1139,17 @@ namespace TimesheetAttendanceToolSetup
                 Type shortcutType = shortcut.GetType();
                 shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
                 shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { workingDirectory });
-                shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
+
+                // Pakai file .ico multi-resolusi bila tersedia, supaya shortcut tajam
+                // di semua ukuran (desktop, Start Menu, taskbar).
+                string iconLocation = targetPath + ",0";
+                string installedIcon = Path.Combine(workingDirectory, "TimesheetAttendanceTool.ico");
+                if (File.Exists(installedIcon))
+                {
+                    iconLocation = installedIcon + ",0";
+                }
+
+                shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { iconLocation });
                 shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "Timesheet Attendance Tool" });
                 shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
             }

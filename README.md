@@ -282,7 +282,24 @@ Uninstaller punya opsi menghapus pengaturan dan riwayat file sekaligus.
 
 ### Icon
 
-Installer memakai icon yang diambil dari executable aplikasi utama.
+Logo aplikasi disimpan sebagai aset sumber di folder `assets\`:
+
+| File | Dipakai untuk |
+| --- | --- |
+| `assets\TimesheetAttendanceTool-1024.png` | master logo 1024px (sumber) |
+| `assets\TimesheetAttendanceTool-logo.png` | logo 128px di header jendela aplikasi |
+| `assets\TimesheetAttendanceTool.ico` | icon EXE, shortcut desktop, Start Menu, dan installer (16–256px) |
+
+Build script otomatis menyalin kedua file ke `dist\TimesheetAttendanceTool\` dan
+membundelkannya ke installer, jadi icon tetap muncul setelah instalasi di perangkat
+lain. Shortcut memakai `TimesheetAttendanceTool.ico` langsung agar tajam di semua
+ukuran; bila file itu tidak ada, shortcut jatuh ke icon bawaan EXE.
+
+Catatan: decoder WPF tidak bisa membaca frame `.ico` yang dikompres PNG, jadi logo
+di dalam aplikasi memakai `.png`, sedangkan `.ico` khusus untuk shell Windows.
+
+Untuk membuat ulang `.ico` dari master PNG, generate frame 16/20/24/32/40/48/64/128/256
+lalu bungkus sebagai ICO (format PNG-in-ICO).
 
 ---
 
@@ -378,7 +395,8 @@ Script utama build:
 
 Tugas script ini:
 - build `TimesheetAttendanceTool.exe` dari script PowerShell memakai `ps2exe`
-- ambil icon dari app exe
+- memakai `assets\TimesheetAttendanceTool.ico` sebagai icon EXE dan installer
+- menyalin aset logo (`TimesheetAttendanceTool.ico`, `TimesheetAttendanceTool-logo.png`) ke folder app
 - compile uninstaller (WPF)
 - compile installer wizard (WPF)
 - embed resource app dan scripts

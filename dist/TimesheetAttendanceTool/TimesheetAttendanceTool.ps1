@@ -739,7 +739,9 @@ function Invoke-WorkerRequest {
             }
 
             if ($script:CancelRequested) {
-                if (((Get-Date) - $waitStarted).TotalSeconds -gt 5) {
+                # Beri worker waktu menutup Excel dengan rapi (stop file dicek worker),
+                # lalu paksa matikan bila masih membandel.
+                if (((Get-Date) - $waitStarted).TotalSeconds -gt 15) {
                     $runner.Kill()
                 }
             }
@@ -1069,7 +1071,7 @@ $script:MainXaml = @'
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource PrimaryBrush}">
-                        <TextBlock Text="TA" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Image x:Name="AppLogoImage" Stretch="Uniform" Margin="-1" RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                     <TextBlock Text="Timesheet Attendance Tool" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
                     <Border Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource BorderBrush2}" BorderThickness="1" CornerRadius="999" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -1375,6 +1377,12 @@ function Resolve-TargetName {
 
     $sourcePath = $script:SourceTextBox.Text.Trim()
     if ([string]::IsNullOrWhiteSpace($sourcePath) -or -not (Test-Path -LiteralPath $sourcePath)) {
+        return
+    }
+
+    # Pencarian nama memakai Excel COM yang berat, jadi jangan pernah berjalan
+    # selama convert/preview aktif: proses worker sudah memakai Excel sendiri.
+    if ($script:RunActive) {
         return
     }
 
@@ -1688,7 +1696,7 @@ function Open-PathInExplorer {
 }
 
 function Start-Run {
-    param([ValidateSet('Convert', 'Preview')][string]$Kind)
+    param([ValidateSet('Convert', 'Preview', 'Lookup')][string]$Kind)
 
     if ($script:RunActive) {
         return
@@ -1709,7 +1717,7 @@ function Start-Run {
     $script:LogPanel.Visibility = 'Collapsed'
     $script:LogToggle.Content = [string][char]0x25B8 + ' Log'
 
-    if ($Kind -eq 'Preview') {
+    if ($Kind -eq 'Preview' -or $Kind -eq 'Lookup') {
         $request = [ordered]@{
             ScriptPath = $script:PreviewScriptPath
             Arguments = [ordered]@{
@@ -1842,6 +1850,48 @@ function Start-Run {
             return
         }
 
+        if ($Kind -eq 'Lookup') {
+            if ($null -eq $summary -or -not ($summary.PSObject.Properties.Name -contains 'Employees')) {
+                Set-RunState -State 'error' -Text 'Gagal'
+                Show-Banner -Tone 'error' -Text 'Hasil pembacaan karyawan tidak valid.'
+                return
+            }
+
+            $lookupTable = @{}
+            foreach ($employee in @($summary.Employees)) {
+                $employeeNik = [string]$employee.NIK
+                if ([string]::IsNullOrWhiteSpace($employeeNik)) {
+                    continue
+                }
+                $lookupTable[$employeeNik.Trim().ToUpperInvariant()] = $employee
+            }
+
+            $cacheKey = Get-EmployeeLookupCacheKey -SourcePath $sourcePath
+            if (-not [string]::IsNullOrWhiteSpace($cacheKey)) {
+                $script:EmployeeLookupCache[$cacheKey] = $lookupTable
+            }
+
+            $script:NikLookupDone = $true
+            $lookupKey = $targetNik.ToUpperInvariant()
+            if ($lookupTable.ContainsKey($lookupKey)) {
+                $script:NikResolved = $true
+                $script:TargetNameTextBoxValue = [string]$lookupTable[$lookupKey].Name
+                Set-RunState -State 'done' -Text 'NIK dikenali'
+                Update-NikChip
+                Refresh-Validation
+                Invoke-ConvertRun
+            }
+            else {
+                $script:NikResolved = $false
+                $script:TargetNameTextBoxValue = ''
+                Set-RunState -State 'idle' -Text 'NIK tidak ditemukan'
+                Update-NikChip
+                Show-Banner -Tone 'warn' -Text 'NIK tidak ditemukan di sheet yang terlihat. Cek lewat Preview.'
+                [void]$script:NikTextBox.Focus()
+            }
+            return
+        }
+
         if ($null -ne $summary) {
             if ($summary.PSObject.Properties.Name -contains 'CombinedOutput' -and -not [string]::IsNullOrWhiteSpace([string]$summary.CombinedOutput)) {
                 $script:LastOutputPath = [string]$summary.CombinedOutput
@@ -1919,6 +1969,11 @@ function New-DialogWindow {
     $dialog.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI')
     $dialog.FontSize = 13
     $dialog.Resources.MergedDictionaries.Add((New-ThemeDictionary -Theme $script:ThemeName))
+
+    $dialogIcon = Get-AppIcon
+    if ($null -ne $dialogIcon) {
+        $dialog.Icon = $dialogIcon
+    }
     return $dialog
 }
 
@@ -2141,6 +2196,71 @@ catch {
     exit 1
 }
 
+function Get-AppIcon {
+    # Logo aplikasi untuk title bar, taskbar, dan header jendela.
+    # PNG dipakai lebih dulu karena decoder WPF bisa gagal membaca .ico berisi
+    # frame PNG; .ico tetap dipakai installer dan shortcut Windows.
+    if ($null -ne (Get-Variable -Name AppIconImage -Scope Script -ErrorAction SilentlyContinue) -and
+        $null -ne $script:AppIconImage) {
+        return $script:AppIconImage
+    }
+
+    $script:AppIconImage = $null
+
+    $appDirectories = @()
+
+    if (-not [string]::IsNullOrWhiteSpace($PSCommandPath)) {
+        $appDirectories += (Split-Path -Parent $PSCommandPath)
+    }
+
+    try {
+        $processPath = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+        if (-not [string]::IsNullOrWhiteSpace($processPath)) {
+            $appDirectories += (Split-Path -Parent $processPath)
+        }
+    }
+    catch {
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace([AppDomain]::CurrentDomain.BaseDirectory)) {
+        $appDirectories += [AppDomain]::CurrentDomain.BaseDirectory
+    }
+
+    $appDirectories = @($appDirectories | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+
+    foreach ($appDir in $appDirectories) {
+        $logoPath = Join-Path $appDir 'TimesheetAttendanceTool-logo.png'
+        if (-not (Test-Path -LiteralPath $logoPath)) {
+            continue
+        }
+
+        try {
+            $logoImage = New-Object System.Windows.Media.Imaging.BitmapImage
+            $logoImage.BeginInit()
+            $logoImage.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+            $logoImage.UriSource = (New-Object System.Uri($logoPath, [System.UriKind]::Absolute))
+            $logoImage.EndInit()
+            $logoImage.Freeze()
+            $script:AppIconImage = $logoImage
+            break
+        }
+        catch {
+            $script:AppIconImage = $null
+        }
+    }
+
+    return $script:AppIconImage
+}
+
+try {
+    $appIcon = Get-AppIcon
+    if ($null -ne $appIcon) {
+        $script:Window.Icon = $appIcon
+    }
+}
+catch {
+}
+
 function Get-Control {
     param([string]$Name)
 
@@ -2203,6 +2323,14 @@ $script:LogTextBox = Get-Control 'LogTextBox'
 $script:LogCopyButton = Get-Control 'LogCopyButton'
 $script:LogFolderButton = Get-Control 'LogFolderButton'
 $script:LogCloseButton = Get-Control 'LogCloseButton'
+$script:AppLogoImage = Get-Control 'AppLogoImage'
+$appIconImage = Get-AppIcon
+if ($null -ne $appIconImage) {
+    $script:AppLogoImage.Source = $appIconImage
+}
+else {
+    $script:AppLogoImage.Visibility = 'Collapsed'
+}
 $script:StatusDot = Get-Control 'StatusDot'
 $script:StatusText = Get-Control 'StatusText'
 $script:ProgressWrap = Get-Control 'ProgressWrap'
@@ -2235,6 +2363,9 @@ $script:NikLookupTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:NikLookupTimer.Interval = [TimeSpan]::FromMilliseconds(450)
 $script:NikLookupTimer.Add_Tick({
     $script:NikLookupTimer.Stop()
+    if ($script:RunActive) {
+        return
+    }
     Resolve-TargetName
 })
 
@@ -2412,6 +2543,9 @@ $script:NikTextBox.Add_TextChanged({
 
 $script:NikTextBox.Add_LostFocus({
     $script:NikLookupTimer.Stop()
+    if ($script:RunActive) {
+        return
+    }
     Resolve-TargetName
 })
 
@@ -2442,6 +2576,24 @@ $script:ClearHistoryButton.Add_Click({
     Update-HistoryChips
 })
 
+function Invoke-ConvertRun {
+    Save-Config -Config @{
+        SourcePath = $script:SourceTextBox.Text.Trim()
+        TemplatePath = $script:TemplateTextBox.Text.Trim()
+        Mode = Get-SelectedMode
+        OutputPath = $script:OutputFileTextBox.Text.Trim()
+        OutputDirectory = $script:OutputDirTextBox.Text.Trim()
+        TargetNik = $script:NikTextBox.Text.Trim()
+        TargetName = $script:TargetNameTextBoxValue
+        SkipEmptyDates = [bool]$script:SkipEmptyDatesCheck.IsChecked
+    }
+
+    $script:LastOutputPath = $script:OutputFileTextBox.Text.Trim()
+    $script:LastOutputDirectory = $script:OutputDirTextBox.Text.Trim()
+
+    Start-Run -Kind 'Convert'
+}
+
 $script:ConvertButton.Add_Click({
     $script:TouchedFields.Add('Source') | Out-Null
     $script:TouchedFields.Add('Template') | Out-Null
@@ -2468,27 +2620,14 @@ $script:ConvertButton.Add_Click({
         $script:NikLookupTimer.Stop()
         Resolve-TargetName
         if (-not $script:NikResolved) {
-            Show-Banner -Tone 'warn' -Text 'NIK tidak ditemukan di source. Cek lewat Preview.'
-            [void]$script:NikTextBox.Focus()
+            # Nama belum tercache (Excel tidak dijalankan dulu di UI). Worker lookup
+            # menjalankan Excel di proses terpisah; setelah itu convert dilanjutkan.
+            Start-Run -Kind 'Lookup'
             return
         }
     }
 
-    Save-Config -Config @{
-        SourcePath = $script:SourceTextBox.Text.Trim()
-        TemplatePath = $script:TemplateTextBox.Text.Trim()
-        Mode = Get-SelectedMode
-        OutputPath = $script:OutputFileTextBox.Text.Trim()
-        OutputDirectory = $script:OutputDirTextBox.Text.Trim()
-        TargetNik = $script:NikTextBox.Text.Trim()
-        TargetName = $script:TargetNameTextBoxValue
-        SkipEmptyDates = [bool]$script:SkipEmptyDatesCheck.IsChecked
-    }
-
-    $script:LastOutputPath = $script:OutputFileTextBox.Text.Trim()
-    $script:LastOutputDirectory = $script:OutputDirTextBox.Text.Trim()
-
-    Start-Run -Kind 'Convert'
+    Invoke-ConvertRun
 })
 
 $script:PreviewButton.Add_Click({
@@ -2641,6 +2780,15 @@ $script:Window.Add_Loaded({
 })
 
 try {
+    if ($SelfTest -or -not [Environment]::UserInteractive) {
+        # SelfTest / environment non-interaktif (mis. dipanggil agen lewat console):
+        # jangan buka jendela, cukup cek skrip sampai titik ini tanpa error.
+        if ($SelfTest) {
+            Write-Output 'SelfTest OK'
+        }
+        exit 0
+    }
+
     [void]$script:Window.ShowDialog()
 }
 catch {

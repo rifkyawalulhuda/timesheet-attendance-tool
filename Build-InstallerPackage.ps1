@@ -16,6 +16,13 @@ if ([string]::IsNullOrWhiteSpace($repoRoot)) {
     $repoRoot = (Get-Location).Path
 }
 
+if ([string]::IsNullOrWhiteSpace($IconPath)) {
+    $defaultIconPath = Join-Path $repoRoot 'assets\TimesheetAttendanceTool.ico'
+    if (Test-Path -LiteralPath $defaultIconPath) {
+        $IconPath = $defaultIconPath
+    }
+}
+
 if ([string]::IsNullOrWhiteSpace($AppDirectory)) {
     $AppDirectory = Join-Path $repoRoot 'dist\TimesheetAttendanceTool'
 }
@@ -41,6 +48,16 @@ if (-not (Test-Path -LiteralPath $cscPath)) {
 foreach ($path in @($SourcePath, $UninstallerSourcePath)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Source not found: $path"
+    }
+}
+
+# Pastikan aset logo tersedia di folder aplikasi yang akan dipaketkan.
+$assetDir = Join-Path $repoRoot 'assets'
+foreach ($assetName in @('TimesheetAttendanceTool.ico', 'TimesheetAttendanceTool-logo.png')) {
+    $assetSource = Join-Path $assetDir $assetName
+    $assetTarget = Join-Path $AppDirectory $assetName
+    if ((Test-Path -LiteralPath $assetSource) -and -not (Test-Path -LiteralPath $assetTarget)) {
+        Copy-Item -LiteralPath $assetSource -Destination $assetTarget -Force
     }
 }
 
@@ -97,6 +114,8 @@ $requiredFiles = @(
     'TimesheetAttendanceTool.ps1',
     'TimesheetAttendanceTool.context.json',
     'TimesheetAttendanceTool-Guide.md',
+    'TimesheetAttendanceTool.ico',
+    'TimesheetAttendanceTool-logo.png',
     'scripts\convert-timesheet-upload.ps1',
     'scripts\convert-timesheet-upload-batch.ps1',
     'scripts\list-timesheet-employees.ps1'
@@ -185,6 +204,8 @@ $resourceArgs = New-Object 'System.Collections.Generic.List[string]'
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadToolScript' -f $toolScriptPath))
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadContext' -f (Join-Path $AppDirectory 'TimesheetAttendanceTool.context.json')))
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadGuide' -f (Join-Path $AppDirectory 'TimesheetAttendanceTool-Guide.md')))
+[void]$resourceArgs.Add(('/resource:"{0}",PayloadAppIcon' -f (Join-Path $AppDirectory 'TimesheetAttendanceTool.ico')))
+[void]$resourceArgs.Add(('/resource:"{0}",PayloadAppLogo' -f (Join-Path $AppDirectory 'TimesheetAttendanceTool-logo.png')))
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadSingleConvertScript' -f (Join-Path $AppDirectory 'scripts\convert-timesheet-upload.ps1')))
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadBatchConvertScript' -f (Join-Path $AppDirectory 'scripts\convert-timesheet-upload-batch.ps1')))
 [void]$resourceArgs.Add(('/resource:"{0}",PayloadPreviewScript' -f (Join-Path $AppDirectory 'scripts\list-timesheet-employees.ps1')))
