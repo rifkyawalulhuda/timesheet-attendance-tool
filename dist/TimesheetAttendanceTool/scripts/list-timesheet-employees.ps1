@@ -68,12 +68,53 @@ function Get-WorksheetCellValue {
     return $array.GetValue($rowIndex, $columnIndex)
 }
 
+function Get-HiddenSheetNames {
+    param($Workbook)
+
+    $hidden = New-Object System.Collections.Generic.List[string]
+
+    foreach ($worksheet in @($Workbook.Worksheets)) {
+        try {
+            if ([int]$worksheet.Visible -ne -1) {
+                $hidden.Add([string]$worksheet.Name)
+            }
+        }
+        finally {
+            Release-ComObject $worksheet
+        }
+    }
+
+    return $hidden
+}
+
+function Report-HiddenSheets {
+    param($Workbook)
+
+    $hidden = @(Get-HiddenSheetNames -Workbook $Workbook)
+    if ($hidden.Count -eq 0) {
+        return
+    }
+
+    $shown = $hidden
+    if ($shown.Count -gt 4) {
+        $shown = @($hidden[0..3]) + ('+{0} lainnya' -f ($hidden.Count - 4))
+    }
+
+    Write-Output ("STATUS: {0} sheet tersembunyi dilewati - {1}" -f $hidden.Count, ($shown -join ', '))
+}
+
 function Get-WorksheetDataMap {
     param($Workbook)
 
     $sheetMap = @{}
 
     foreach ($worksheet in @($Workbook.Worksheets)) {
+        # Sheet tersembunyi (Hidden / VeryHidden) tidak ikut diproses.
+        if ([int]$worksheet.Visible -ne -1) {
+            Release-ComObject $worksheet
+            continue
+        }
+
         $usedRange = $worksheet.UsedRange
 
         try {
@@ -109,6 +150,7 @@ try {
 
     $workbook = $excel.Workbooks.Open($SourcePath, 0, $true)
     Write-Output 'STATUS: Membaca struktur workbook'
+    Report-HiddenSheets -Workbook $workbook
     $sheetMap = Get-WorksheetDataMap -Workbook $workbook
     Write-Output 'PROGRESS: 50/100'
     $employees = New-Object System.Collections.Generic.List[object]

@@ -13,6 +13,7 @@ Fungsi utamanya:
 - mengubah data tanggal dan jam menjadi format `Tanggal Jam (dd/MM/yyyy HH:mm)`
 - menyimpan kolom tanggal-jam sebagai `Text`, bukan serial date Excel
 - mendukung mode satu karyawan, gabungan semua karyawan, file per karyawan, atau keduanya
+- hanya memproses sheet yang terlihat; sheet berstatus Hidden atau VeryHidden dilewati
 
 Project ini dibangun terutama dengan:
 - `PowerShell` + `WPF` untuk GUI utama dan logika integrasi

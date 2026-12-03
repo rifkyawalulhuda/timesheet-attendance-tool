@@ -28,6 +28,7 @@ Aplikasi dibagi menjadi tiga bagian:
 - Tombol **Ganti** memilih file lain untuk baris yang sama.
 - File terakhir otomatis tersimpan, jadi bulan berikutnya cukup klik dari daftar **Riwayat**.
 - Nama file dan folder ditampilkan di bawah area; teks merah berarti file tidak ditemukan atau formatnya salah.
+- Sheet yang di-hide di file source tidak ikut diproses. Kalau ada karyawan yang tidak muncul, cek apakah sheet-nya tersembunyi (klik kanan tab sheet di Excel, lalu **Unhide**).
 
 ## Mode proses
 

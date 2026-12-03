@@ -300,6 +300,7 @@ Yang terpasang dan sudah diverifikasi di mesin ini:
 | Installer | WPF code-only, 780x640, stepper 3 langkah, tombol `Pasang` |
 | Uninstaller | WPF, konfirmasi, progress, opsi hapus setelan user, pembersihan folder dengan retry |
 | Worker | `PROGRESS:` di batch per karyawan dan preview, graceful stop lewat `-StopFile` |
+| Sheet tersembunyi | Sheet berstatus Hidden/VeryHidden dilewati di preview dan convert; jumlah dan namanya dicatat di log |
 
 Verifikasi yang sudah dijalankan: build bersih (`Build-InstallerPackage.ps1`), `-SelfTest` OK,
 UI automation end-to-end (Convert mode Gabung menghasilkan file output benar), tangkapan layar

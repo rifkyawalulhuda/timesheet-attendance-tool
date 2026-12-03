@@ -53,6 +53,41 @@ function Get-PeriodDate {
     )
 }
 
+function Get-HiddenSheetNames {
+    param($Workbook)
+
+    $hidden = New-Object System.Collections.Generic.List[string]
+
+    foreach ($worksheet in @($Workbook.Worksheets)) {
+        try {
+            if ([int]$worksheet.Visible -ne -1) {
+                $hidden.Add([string]$worksheet.Name)
+            }
+        }
+        finally {
+            Release-ComObject $worksheet
+        }
+    }
+
+    return $hidden
+}
+
+function Report-HiddenSheets {
+    param($Workbook)
+
+    $hidden = @(Get-HiddenSheetNames -Workbook $Workbook)
+    if ($hidden.Count -eq 0) {
+        return
+    }
+
+    $shown = $hidden
+    if ($shown.Count -gt 4) {
+        $shown = @($hidden[0..3]) + ('+{0} lainnya' -f ($hidden.Count - 4))
+    }
+
+    Write-Output ("STATUS: {0} sheet tersembunyi dilewati - {1}" -f $hidden.Count, ($shown -join ', '))
+}
+
 if (-not (Test-Path -LiteralPath $SourcePath)) {
     throw "Source file not found: $SourcePath"
 }
@@ -91,12 +126,18 @@ try {
 
     $sourceWorkbook = $excel.Workbooks.Open($SourcePath, 0, $true)
     $outputWorkbook = $excel.Workbooks.Open($OutputPath)
+    Report-HiddenSheets -Workbook $sourceWorkbook
     Write-Output 'PROGRESS: 40/100'
 
     $targetBlock = $null
     Write-Output 'STATUS: Mencari blok karyawan target'
 
     foreach ($worksheet in @($sourceWorkbook.Worksheets)) {
+        # Sheet tersembunyi (Hidden / VeryHidden) tidak ikut diproses.
+        if ([int]$worksheet.Visible -ne -1) {
+            continue
+        }
+
         $usedRows = $worksheet.UsedRange.Rows.Count
 
         for ($row = 1; $row -le $usedRows; $row++) {

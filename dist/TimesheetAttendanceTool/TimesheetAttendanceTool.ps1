@@ -710,6 +710,7 @@ function Invoke-WorkerRequest {
                 if ($line.StartsWith('STATUS:')) {
                     $statusValue = $line.Substring(7).Trim()
                     $script:StatusText.Text = $statusValue
+                    Add-LogLine -Message $statusValue -Level 'Status'
                     if ($null -ne $OnStatus) {
                         & $OnStatus $statusValue
                     }
