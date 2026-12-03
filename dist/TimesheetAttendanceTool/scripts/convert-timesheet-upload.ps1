@@ -174,7 +174,7 @@ try {
     }
 
     if ($null -eq $targetBlock) {
-        throw "Target employee block not found for NIK $TargetNik"
+        throw ("Karyawan dengan NIK {0} tidak ditemukan di sheet yang terlihat. Bila sheet karyawan tersebut di-hide, tampilkan dulu lewat Unhide di Excel." -f $TargetNik)
     }
 
     Write-Output ("STATUS: Karyawan ditemukan - {0} ({1})" -f $targetBlock.Name, $targetBlock.Nik)
